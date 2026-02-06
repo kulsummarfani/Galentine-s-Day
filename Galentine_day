@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Valentine's Invitation</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Josefin+Sans:wght@200;300;400&display=swap" rel="stylesheet" />
+<style>
+/* ─── Reset & Variables ─── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --cream:   #faf5f0;
+  --blush:   #f2c4ce;
+  --rose:    #d4777e;
+  --deep:    #9e3a4a;
+  --text:    #5a2d3a;
+  --white:   #ffffff;
+  --black:   #0a0a0a;
+  --ease:    cubic-bezier(.4, 0, .2, 1);
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Josefin Sans', sans-serif;
+  background: var(--cream);
+  color: var(--text);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ─── SCREEN LAYERS ─── */
+.screen {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  transition: opacity .6s var(--ease), visibility .6s;
+  z-index: 1;
+}
+.screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+/* ─── MAIN SCREEN ─── */
+#main-screen { background: var(--cream); }
+
+/* Ambient gradient blobs */
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: .35;
+  pointer-events: none;
+  animation: drift 8s ease-in-out infinite alternate;
+}
+.blob-1 { width: 420px; height: 420px; background: var(--blush); top: -10%; left: -8%; }
+.blob-2 { width: 300px; height: 300px; background: #e8a0a8; bottom: -8%; right: -6%; animation-delay: -3s; }
+.blob-3 { width: 200px; height: 200px; background: #f5d5db; top: 40%; left: 60%; animation-delay: -6s; }
+
+@keyframes drift {
+  to { transform: translate(40px, 30px) scale(1.08); }
+}
+
+/* Floating petals */
+.petal {
+  position: absolute;
+  background: var(--blush);
+  border-radius: 50% 0 50% 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: fall linear infinite;
+}
+@keyframes fall {
+  0%   { transform: translateY(-40px) rotate(0deg); opacity: 0; }
+  10%  { opacity: .45; }
+  90%  { opacity: .3; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+
+/* Headline */
+.headline-wrap {
+  position: relative; z-index: 2;
+  text-align: center;
+  animation: fadeUp .9s .2s var(--ease) both;
+}
+.headline {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 300;
+  font-size: clamp(2.2rem, 6vw, 4.2rem);
+  line-height: 1.25;
+  color: var(--text);
+  letter-spacing: -.5px;
+}
+.headline em {
+  font-style: italic;
+  color: var(--deep);
+}
+
+/* Decorative line */
+.deco-line {
+  width: 48px; height: 1px;
+  background: var(--blush);
+  margin: 28px auto 0;
+  animation: fadeUp .9s .45s var(--ease) both;
+}
+
+.btn-row {
+  position: relative; z-index: 2;
+  margin-top: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeUp .9s .6s var(--ease) both;
+}
+
+/* Shared button styles */
+.btn {
+  position: relative;
+  padding: 12px 38px;
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: .85rem;
+  font-weight: 300;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  border: 1px solid var(--blush);
+  border-radius: 50px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background .3s, color .3s, border-color .3s, box-shadow .3s, transform .15s;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--blush);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .35s var(--ease);
+  z-index: 0;
+}
+.btn:hover::before { transform: scaleX(1); }
+.btn span { position: relative; z-index: 1; }
+.btn:hover { color: var(--white); border-color: var(--blush); }
+.btn:active { transform: scale(.95); }
+
+/* Yes button accent */
+#yes-btn::before { background: var(--deep); }
+#yes-btn { border-color: var(--deep); color: var(--deep); }
+#yes-btn:hover { color: var(--white); }
+
+/* ─── No button: position:fixed so it can roam ─── */
+#no-btn {
+  position: fixed;
+  left: -300px;
+  top:  -300px;
+  z-index: 50;
+  transition: left .38s var(--ease), top .38s var(--ease), opacity .3s, transform .15s;
+}
+
+/* Friendly state after enough evasion attempts */
+#no-btn.friendly {
+  background: var(--blush);
+  color: var(--deep);
+  border-color: var(--deep);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.08);
+}
+#no-btn.friendly::before { background: var(--deep) !important; }
+#no-btn.friendly:hover { color: var(--white); }
+
+/* ─── DARK SCREEN ─── */
+#dark-screen { background: var(--black); z-index: 5; }
+.dark-content {
+  text-align: center;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity .7s .3s var(--ease), transform .7s .3s var(--ease);
+}
+#dark-screen:not(.hidden) .dark-content { opacity: 1; transform: translateY(0); }
+
+.dark-headline {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 300;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  color: var(--white);
+  letter-spacing: .5px;
+  line-height: 1.4;
+  opacity: .92;
+}
+.dark-sub {
+  margin-top: 12px;
+  font-size: .72rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.35);
+  font-weight: 200;
+}
+#dark-yes-btn {
+  margin-top: 52px;
+  border-color: rgba(255,255,255,.25);
+  color: rgba(255,255,255,.8);
+}
+#dark-yes-btn::before { background: rgba(255,255,255,.12); }
+#dark-yes-btn:hover { color: var(--white); border-color: rgba(255,255,255,.5); }
+
+/* ─── CELEBRATION SCREEN ─── */
+#celebrate-screen { background: var(--cream); z-index: 10; }
+.celebrate-content {
+  text-align: center;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .7s .15s var(--ease), transform .7s .15s var(--ease);
+}
+#celebrate-screen:not(.hidden) .celebrate-content { opacity: 1; transform: translateY(0); }
+
+.celebrate-headline {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 300;
+  font-size: clamp(2rem, 5.5vw, 3.6rem);
+  color: var(--deep);
+  line-height: 1.3;
+}
+.celebrate-sub {
+  margin-top: 18px;
+  font-size: .82rem;
+  font-weight: 200;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--rose);
+}
+.heart-accent {
+  display: inline-block;
+  color: var(--rose);
+  font-size: 1.1em;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.18); }
+}
+
+/* Confetti canvas */
+#confetti-canvas {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 9;
+}
+
+/* ─── Shared Keyframes ─── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════ MAIN SCREEN ════════════ -->
+<div class="screen" id="main-screen">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="headline-wrap">
+    <h1 class="headline">Will you be<br><em>my Valentine?</em></h1>
+    <div class="deco-line"></div>
+  </div>
+
+  <div class="btn-row" id="btn-row">
+    <button class="btn" id="yes-btn"><span>Yes</span></button>
+  </div>
+</div>
+
+<!-- No button at <body> root so it can roam freely -->
+<button class="btn" id="no-btn"><span>No</span></button>
+
+<!-- ════════════ DARK SCREEN ════════════ -->
+<div class="screen hidden" id="dark-screen">
+  <div class="dark-content">
+    <p class="dark-headline">There was never<br>a "no."</p>
+    <p class="dark-sub">You already know the answer</p>
+    <button class="btn" id="dark-yes-btn"><span>Yes</span></button>
+  </div>
+</div>
+
+<!-- ════════════ CELEBRATION SCREEN ════════════ -->
+<div class="screen hidden" id="celebrate-screen">
+  <div class="celebrate-content">
+    <h2 class="celebrate-headline">Good choice <span class="heart-accent">💘</span></h2>
+    <p class="celebrate-sub">See you on Valentine's Day</p>
+  </div>
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+// ─── refs ───
+const mainScreen      = document.getElementById('main-screen');
+const darkScreen      = document.getElementById('dark-screen');
+const celebrateScreen = document.getElementById('celebrate-screen');
+const yesBtn          = document.getElementById('yes-btn');
+const noBtn           = document.getElementById('no-btn');
+const darkYesBtn      = document.getElementById('dark-yes-btn');
+const confettiCanvas  = document.getElementById('confetti-canvas');
+const ctx             = confettiCanvas.getContext('2d');
+
+// ─── state ───
+let confettiPcs  = [];
+let animFrame    = null;
+
+// Evasion state
+let noHoverCount      = 0;
+let noEvasionDisabled = false;
+const EVASION_THRESHOLD = 10;
+
+// ─── Petals ───
+for (let i = 0; i < 18; i++) {
+  const p       = document.createElement('div');
+  p.className   = 'petal';
+  p.style.left  = Math.random() * 100 + 'vw';
+  p.style.animationDuration = (6 + Math.random() * 8) + 's';
+  p.style.animationDelay    = -(Math.random() * 10) + 's';
+  const sz = 6 + Math.random() * 10;
+  p.style.width = p.style.height = sz + 'px';
+  mainScreen.appendChild(p);
+}
+
+// ════════════════════════════════════════════════════
+// BUTTON LAYOUT
+// ════════════════════════════════════════════════════
+function placeNoBtnHome() {
+  const yr = yesBtn.getBoundingClientRect();
+  noBtn.style.left = (yr.right + 24) + 'px';
+  noBtn.style.top  = yr.top  + 'px';
+}
+
+document.fonts.ready.then(placeNoBtnHome);
+window.addEventListener('load', placeNoBtnHome);
+window.addEventListener('resize', () => {
+  if (!darkScreen.classList.contains('hidden')) return;
+  if (!noEvasionDisabled) placeNoBtnHome();
+});
+
+// ════════════════════════════════════════════════════
+// NO-BUTTON EVASION
+// ════════════════════════════════════════════════════
+function getEvasionTarget() {
+  const yr = yesBtn.getBoundingClientRect();
+  const cx = yr.left + yr.width  / 2;
+  const cy = yr.top  + yr.height / 2;
+  const r  = 140 + Math.random() * 140;
+  const a  = Math.random() * Math.PI * 2;
+  let x = cx + Math.cos(a) * r - noBtn.offsetWidth  / 2;
+  let y = cy + Math.sin(a) * r - noBtn.offsetHeight / 2;
+  const pad = 20;
+  x = Math.max(pad, Math.min(innerWidth  - noBtn.offsetWidth  - pad, x));
+  y = Math.max(pad, Math.min(innerHeight - noBtn.offsetHeight - pad, y));
+  return { x, y };
+}
+
+function fleeTo(pos) {
+  noBtn.style.left = pos.x + 'px';
+  noBtn.style.top  = pos.y + 'px';
+}
+
+function recordEvasionAttempt() {
+  noHoverCount++;
+  if (noHoverCount >= EVASION_THRESHOLD) makeNoFriendly();
+}
+
+function makeNoFriendly() {
+  noEvasionDisabled = true;
+  noBtn.classList.add('friendly');
+  placeNoBtnHome();
+  noBtn.animate(
+    [{ transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }],
+    { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' }
+  );
+}
+
+function onNoMouseEnter() {
+  if (noEvasionDisabled) return;
+  recordEvasionAttempt();
+  fleeTo(getEvasionTarget());
+}
+function onNoTouchStart(e) {
+  if (noEvasionDisabled) return;
+  e.preventDefault();
+  recordEvasionAttempt();
+  fleeTo(getEvasionTarget());
+}
+
+noBtn.addEventListener('mouseenter', onNoMouseEnter);
+noBtn.addEventListener('touchstart',  onNoTouchStart);
+
+// Proximity sniff
+document.addEventListener('mousemove', (e) => {
+  if (!darkScreen.classList.contains('hidden')) return;
+  if (noEvasionDisabled) return;
+  const r  = noBtn.getBoundingClientRect();
+  const cx = r.left + r.width  / 2;
+  const cy = r.top  + r.height / 2;
+  if (Math.hypot(e.clientX - cx, e.clientY - cy) < 72) {
+    recordEvasionAttempt();
+    fleeTo(getEvasionTarget());
+  }
+});
+
+// ─── No click ───
+noBtn.addEventListener('click', onNoClick);
+
+function onNoClick() {
+  noBtn.style.opacity       = '0';
+  noBtn.style.pointerEvents = 'none';
+  mainScreen.classList.add('hidden');
+  setTimeout(() => {
+    darkScreen.classList.remove('hidden');
+  }, 480);
+}
+
+// ─── Yes (main) ───
+yesBtn.addEventListener('click', celebrate);
+
+// ─── Yes (dark) ───
+darkYesBtn.addEventListener('click', celebrate);
+
+function celebrate() {
+  mainScreen.classList.add('hidden');
+  darkScreen.classList.add('hidden');
+  noBtn.style.opacity       = '0';
+  noBtn.style.pointerEvents = 'none';
+  celebrateScreen.classList.remove('hidden');
+  startConfetti();
+}
+
+// ─── Confetti ───
+function resizeCanvas() {
+  confettiCanvas.width  = innerWidth;
+  confettiCanvas.height = innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function Piece(x, y) {
+  this.x     = x ?? Math.random() * confettiCanvas.width;
+  this.y     = y ?? -10;
+  this.w     = 6 + Math.random() * 5;
+  this.h     = this.w * .4;
+  this.col   = ['#f2c4ce','#d4777e','#9e3a4a','#faf0f2','#e8a0a8'][Math.random()*5|0];
+  this.rot   = Math.random() * Math.PI * 2;
+  this.vy    = 1.5 + Math.random() * 2.5;
+  this.vx    = (Math.random() - .5) * 1.2;
+  this.vr    = (Math.random() - .5) * .15;
+  this.alive = true;
+}
+Piece.prototype.tick = function() {
+  this.x += this.vx;
+  this.y += this.vy;
+  this.rot += this.vr;
+  this.vy *= 1.012;
+  if (this.y > confettiCanvas.height + 30) this.alive = false;
+};
+Piece.prototype.draw = function() {
+  ctx.save();
+  ctx.translate(this.x, this.y);
+  ctx.rotate(this.rot);
+  ctx.fillStyle   = this.col;
+  ctx.globalAlpha = .7;
+  ctx.fillRect(-this.w/2, -this.h/2, this.w, this.h);
+  ctx.restore();
+};
+
+function startConfetti() {
+  confettiPcs = [];
+  const cx = confettiCanvas.width  * .5;
+  const cy = confettiCanvas.height * .38;
+  for (let i = 0; i < 72; i++) {
+    const p = new Piece(cx + (Math.random()-.5)*180, cy);
+    p.vy = -2 - Math.random() * 3;
+    p.vx = (Math.random() - .5) * 5;
+    confettiPcs.push(p);
+  }
+  loop();
+}
+
+function loop() {
+  ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  if (Math.random() < .22) confettiPcs.push(new Piece());
+  confettiPcs.forEach(p => { p.tick(); p.draw(); });
+  confettiPcs = confettiPcs.filter(p => p.alive);
+  animFrame = requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
